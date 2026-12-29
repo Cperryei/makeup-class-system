@@ -18,7 +18,16 @@ app.post('/api/login', async (req, res) => {
     .eq('password', password)
     .single();
 
-  if (error || !data) return res.status(401).json({ error: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' });
+  if (error) {
+    console.error('Supabase login error:', error);
+    return res.status(401).json({
+      error: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
+      debug: error.message
+    });
+  }
+  if (!data) {
+    return res.status(401).json({ error: 'ไม่พบข้อมูลผู้ใช้ในตาราง users' });
+  }
   res.json(data);
 });
 
