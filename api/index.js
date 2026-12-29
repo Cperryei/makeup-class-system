@@ -31,6 +31,34 @@ app.post('/api/login', async (req, res) => {
   res.json(data);
 });
 
+app.post('/api/register', async (req, res) => {
+  const { email, password, full_name, role, department } = req.body;
+
+  if (!email || !password || !full_name) {
+    return res.status(400).json({ error: 'กรุณากรอกข้อมูลให้ครบถ้วน' });
+  }
+
+  const { data, error } = await supabase
+    .from('users')
+    .insert([{
+      email: email.trim(),
+      password: password.trim(),
+      full_name: full_name.trim(),
+      role: role || 'teacher',
+      department: department ? department.trim() : ''
+    }])
+    .select('id, email, full_name, role, department');
+
+  if (error) {
+    console.error('Supabase register error:', error);
+    return res.status(400).json({
+      error: 'ไม่สามารถสมัครสมาชิกได้ (อีเมลนี้อาจถูกใช้งานแล้ว)',
+      debug: error.message
+    });
+  }
+  res.json(data[0]);
+});
+
 // ==================== ข้อมูลพื้นฐาน ====================
 app.get('/api/semesters', async (req, res) => {
   const { data, error } = await supabase.from('semesters').select('*').order('academic_year', { ascending: false });
