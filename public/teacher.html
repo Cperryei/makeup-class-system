@@ -1,205 +1,469 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <title>อาจารย์ - ระบบขอสอนชดเชย</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบอาจารย์ผู้สอน - ระบบจัดการสอนชดเชย</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: 'Sarabun', sans-serif; background-color: #F8FAFC; }
-    .bg-navy { background-color: #0F172A; }
-    .text-gold { color: #D4AF37; }
-    .bg-gold { background-color: #D4AF37; }
+    body { font-family: 'Sarabun', sans-serif; }
+    .nav-btn.active {
+      background: linear-gradient(90deg, rgba(224,184,76,0.18) 0%, rgba(224,184,76,0.03) 100%);
+      border-left: 3px solid #e0b84c;
+      color: #e0b84c;
+    }
+    .nav-btn { border-left: 3px solid transparent; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
-  <!-- Navbar -->
-  <header class="bg-navy text-white px-8 py-4 flex justify-between items-center shadow-lg border-b-4 border-yellow-500">
-    <div>
-      <h1 class="text-xl font-bold text-gold">ระบบขอสอนชดเชย (สำหรับอาจารย์)</h1>
-      <p class="text-xs text-gray-300" id="teacherInfo"></p>
-    </div>
-    <button onclick="logout()" class="border border-gold text-gold px-4 py-1.5 rounded hover:bg-gold hover:text-navy font-semibold">ออกจากระบบ</button>
-  </header>
+<body class="bg-[#f4f6f9] text-slate-800 h-screen overflow-hidden flex">
 
-  <main class="max-w-6xl w-full mx-auto p-6 space-y-8">
-    <!-- 1. ตารางสอนประจำสัปดาห์ -->
-    <section class="bg-white rounded-xl shadow p-6">
-      <h2 class="text-xl font-bold text-slate-800 mb-4 border-l-4 border-yellow-500 pl-3">ตารางสอนประจำสัปดาห์ของฉัน</h2>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left border-collapse">
-          <thead class="bg-navy text-gold">
-            <tr><th class="p-3">วัน</th><th class="p-3">เวลา</th><th class="p-3">รายวิชา</th><th class="p-3">Sec.</th><th class="p-3">ห้องเรียน</th></tr>
-          </thead>
-          <tbody id="scheduleTable"></tbody>
-        </table>
+  <!-- Sidebar -->
+  <aside class="w-64 bg-[#0b132b] text-white flex flex-col justify-between h-full shrink-0 shadow-xl">
+    <div>
+      <div class="px-6 py-6 border-b border-white/10">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl border-2 border-[#e0b84c] flex items-center justify-center text-[#e0b84c] font-bold text-lg shrink-0">
+            MC
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-lg font-bold text-[#e0b84c] leading-tight">Teacher Panel</h1>
+            <p id="teacherName" class="text-xs text-slate-400 truncate">อาจารย์ผู้สอน</p>
+          </div>
+        </div>
+      </div>
+
+      <nav class="mt-4 flex flex-col gap-1">
+        <button onclick="switchTab('request')" id="nav-request"
+          class="nav-btn active flex items-center gap-3 px-6 py-3.5 text-sm font-medium text-left hover:bg-white/5 transition">
+          📝 ยื่นคำขอสอนชดเชย
+        </button>
+        <button onclick="switchTab('history')" id="nav-history"
+          class="nav-btn flex items-center gap-3 px-6 py-3.5 text-sm font-medium text-slate-300 text-left hover:bg-white/5 transition">
+          📄 ประวัติ & พิมพ์ใบงาน PDF
+        </button>
+        <button onclick="switchTab('schedule')" id="nav-schedule"
+          class="nav-btn flex items-center gap-3 px-6 py-3.5 text-sm font-medium text-slate-300 text-left hover:bg-white/5 transition">
+          📅 ตารางสอนของฉัน
+        </button>
+      </nav>
+    </div>
+
+    <div class="p-4 border-t border-white/10">
+      <button onclick="logout()"
+        class="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-[#e0b84c]/60 text-[#e0b84c] hover:bg-[#e0b84c] hover:text-[#0b132b] font-semibold text-sm transition">
+        ออกจากระบบ
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 h-full overflow-y-auto p-6 lg:p-8">
+    <div class="mb-6">
+      <h2 id="pageTitle" class="text-2xl font-bold text-[#0b132b]">ยื่นคำขอสอนชดเชย</h2>
+      <div class="h-1 w-full bg-slate-200 rounded-full mt-2 overflow-hidden">
+        <div class="h-full w-32 bg-[#e0b84c] rounded-full"></div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB: REQUEST ==================== -->
+    <section id="tab-request" class="space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 max-w-3xl">
+        <h3 class="text-base font-bold text-[#0b132b] mb-4">กรอกรายละเอียดการขอสอนชดเชย</h3>
+        <form id="makeupForm" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="md:col-span-2">
+            <label class="block text-xs font-medium text-slate-500 mb-1">รายวิชา / กลุ่มเรียน (Sec.)</label>
+            <select id="reqSection" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#e0b84c]/50"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">ภาคการศึกษา</label>
+            <select id="reqSemester" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#e0b84c]/50"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">ห้องเรียนที่ขอใช้</label>
+            <select id="reqClassroom" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#e0b84c]/50"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">วันที่งดสอน</label>
+            <input id="reqOrigDate" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#e0b84c]/50" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">วันที่ขอสอนชดเชย</label>
+            <input id="reqMakeupDate" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#e0b84c]/50" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">เวลาเริ่มสอน</label>
+            <input id="reqStartTime" type="time" value="09:00" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#e0b84c]/50" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-500 mb-1">เวลาสิ้นสุด</label>
+            <input id="reqEndTime" type="time" value="12:00" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#e0b84c]/50" />
+          </div>
+          <div class="md:col-span-2">
+            <label class="block text-xs font-medium text-slate-500 mb-1">เหตุผลที่ขอสอนชดเชย</label>
+            <textarea id="reqReason" rows="2" required placeholder="เช่น ติดราชการ, ประชุมวิชาการ"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#e0b84c]/50"></textarea>
+          </div>
+          <div class="md:col-span-2 flex justify-end pt-2">
+            <button type="submit"
+              class="py-2.5 px-6 rounded-xl bg-[#0b132b] hover:bg-[#1c2541] text-[#e0b84c] font-semibold text-sm transition shadow-sm">
+              บันทึกคำขอสอนชดเชย
+            </button>
+          </div>
+        </form>
       </div>
     </section>
 
-    <!-- 2. ฟอร์มขอสอนชดเชย -->
-    <section class="bg-white rounded-xl shadow p-6">
-      <h2 class="text-xl font-bold text-slate-800 mb-4 border-l-4 border-yellow-500 pl-3">ยื่นแบบฟอร์มขอสอนชดเชย</h2>
-      <form onsubmit="submitRequest(event)" class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div>
-          <label class="text-sm font-semibold">รายวิชา / Sec.</label>
-          <select id="f_section" required class="w-full border p-2 rounded mt-1"></select>
+    <!-- ==================== TAB: HISTORY ==================== -->
+    <section id="tab-history" class="space-y-6 hidden">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#0b132b] text-[#e0b84c] text-sm">
+                <th class="py-3.5 px-5 font-semibold">รายวิชา / Sec.</th>
+                <th class="py-3.5 px-5 font-semibold">วันที่งดสอน</th>
+                <th class="py-3.5 px-5 font-semibold">วันที่สอนชดเชย</th>
+                <th class="py-3.5 px-5 font-semibold">ห้องเรียน</th>
+                <th class="py-3.5 px-5 font-semibold text-center">สถานะ</th>
+                <th class="py-3.5 px-5 font-semibold text-center">ใบงาน PDF</th>
+              </tr>
+            </thead>
+            <tbody id="historyTable" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
         </div>
-        <div>
-          <label class="text-sm font-semibold">ภาคการศึกษา</label>
-          <select id="f_semester" required class="w-full border p-2 rounded mt-1"></select>
-        </div>
-        <div>
-          <label class="text-sm font-semibold">ห้องเรียนที่ขอใช้</label>
-          <select id="f_room" required class="w-full border p-2 rounded mt-1"></select>
-        </div>
-        <div>
-          <label class="text-sm font-semibold">วันที่งดสอน</label>
-          <input type="date" id="f_orig" required class="w-full border p-2 rounded mt-1">
-        </div>
-        <div>
-          <label class="text-sm font-semibold">วันที่ขอสอนชดเชย</label>
-          <input type="date" id="f_makeup" required class="w-full border p-2 rounded mt-1">
-        </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="text-sm font-semibold">เวลาเริ่ม</label>
-            <input type="time" id="f_start" required value="09:00" class="w-full border p-2 rounded mt-1">
-          </div>
-          <div>
-            <label class="text-sm font-semibold">เวลาสิ้นสุด</label>
-            <input type="time" id="f_end" required value="12:00" class="w-full border p-2 rounded mt-1">
-          </div>
-        </div>
-        <div class="md:col-span-3">
-          <label class="text-sm font-semibold">เหตุผลที่ขอสอนชดเชย</label>
-          <input type="text" id="f_reason" required placeholder="เช่น ติดราชการ / ประชุมวิชาการ" class="w-full border p-2 rounded mt-1">
-        </div>
-        <div class="md:col-span-3">
-          <button class="bg-navy text-gold px-6 py-2.5 rounded-lg font-bold hover:bg-slate-800 shadow">บันทึกแบบฟอร์ม</button>
-        </div>
-      </form>
+      </div>
     </section>
 
-    <!-- 3. ประวัติการขอสอนชดเชย + ปุ่ม Export PDF -->
-    <section class="bg-white rounded-xl shadow p-6">
-      <h2 class="text-xl font-bold text-slate-800 mb-4 border-l-4 border-yellow-500 pl-3">ประวัติแบบฟอร์มขอสอนชดเชยของฉัน</h2>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm">
-          <thead class="bg-navy text-gold">
-            <tr><th class="p-3">วิชา / Sec.</th><th class="p-3">วันที่งด → ชดเชย</th><th class="p-3">เวลา / ห้อง</th><th class="p-3">สถานะ</th><th class="p-3 text-center">จัดการ</th></tr>
-          </thead>
-          <tbody id="myRequestsTable"></tbody>
-        </table>
+    <!-- ==================== TAB: SCHEDULE ==================== -->
+    <section id="tab-schedule" class="space-y-6 hidden">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-[#0b132b] text-[#e0b84c] text-sm">
+                <th class="py-3.5 px-5 font-semibold">วัน</th>
+                <th class="py-3.5 px-5 font-semibold">เวลา</th>
+                <th class="py-3.5 px-5 font-semibold">รายวิชา</th>
+                <th class="py-3.5 px-5 font-semibold text-center">Sec.</th>
+                <th class="py-3.5 px-5 font-semibold">ห้องเรียน</th>
+              </tr>
+            </thead>
+            <tbody id="scheduleTable" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
       </div>
     </section>
   </main>
 
-  <!-- Template ซ่อนสำหรับสร้าง PDF -->
+  <!-- พื้นที่สำหรับสร้าง PDF (ซ่อนจากหน้าจอปกติ) -->
   <div style="display: none;">
-    <div id="pdfTemplate" style="font-family: 'Sarabun', sans-serif; padding: 32px; color: #0F172A; line-height: 1.8;"></div>
+    <div id="pdfTemplate"></div>
   </div>
 
   <script>
-    const user = JSON.parse(localStorage.getItem('user'));
-    if (!user || user.role !== 'teacher') window.location.href = '/';
-    document.getElementById('teacherInfo').textContent = `${user.full_name} | ${user.department || ''}`;
-    function logout() { localStorage.removeItem('user'); window.location.href = '/'; }
+    const user = JSON.parse(localStorage.getItem('user') || 'null');
+    if (!user) {
+      window.location.href = '/index.html';
+    } else {
+      document.getElementById('teacherName').textContent = user.full_name || 'อาจารย์ผู้สอน';
+    }
 
-    const days = ['', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์', 'อาทิตย์'];
     let myRequestsData = [];
 
+    function logout() {
+      localStorage.removeItem('user');
+      window.location.href = '/index.html';
+    }
+
+    const titles = {
+      request: 'ยื่นคำขอสอนชดเชย',
+      history: 'ประวัติ & พิมพ์ใบงาน PDF',
+      schedule: 'ตารางสอนของฉัน'
+    };
+
+    function switchTab(tab) {
+      ['request', 'history', 'schedule'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add('hidden');
+        document.getElementById(`nav-${t}`).classList.remove('active');
+        document.getElementById(`nav-${t}`).classList.add('text-slate-300');
+      });
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      document.getElementById(`nav-${tab}`).classList.add('active');
+      document.getElementById(`nav-${tab}`).classList.remove('text-slate-300');
+      document.getElementById('pageTitle').textContent = titles[tab];
+    }
+
     async function init() {
-      const [schedules, sections, semesters, rooms] = await Promise.all([
-        fetch(`/api/teacher/schedule/${user.id}`).then(r => r.json()),
-        fetch(`/api/teacher/sections/${user.id}`).then(r => r.json()),
-        fetch('/api/semesters').then(r => r.json()),
-        fetch('/api/classrooms').then(r => r.json())
+      if (!user) return;
+      await Promise.all([loadDropdowns(), loadMyRequests(), loadMySchedule()]);
+    }
+
+    async function loadDropdowns() {
+      const [secRes, semRes, roomRes] = await Promise.all([
+        fetch(`/api/teacher/sections/${user.id}`),
+        fetch('/api/semesters'),
+        fetch('/api/classrooms')
       ]);
+      const sections = await secRes.json();
+      const semesters = await semRes.json();
+      const classrooms = await roomRes.json();
 
-      document.getElementById('scheduleTable').innerHTML = schedules.length ? schedules.map(s => `
-        <tr class="border-b hover:bg-slate-50">
-          <td class="p-3 font-bold text-slate-800">${days[s.day_of_week]}</td>
-          <td class="p-3">${s.start_time.slice(0,5)} - ${s.end_time.slice(0,5)} น.</td>
-          <td class="p-3">${s.sections?.courses?.course_code} ${s.sections?.courses?.course_name}</td>
-          <td class="p-3">${s.sections?.section_code}</td>
-          <td class="p-3">${s.classrooms?.room_number} (${s.classrooms?.building})</td>
-        </tr>`).join('') : '<tr><td colspan="5" class="p-4 text-center text-gray-500">ยังไม่มีตารางสอน</td></tr>';
+      document.getElementById('reqSection').innerHTML = sections.length
+        ? sections.map(s => `<option value="${s.id}">${s.courses?.course_code || ''} ${s.courses?.course_name || ''} (Sec. ${s.section_code})</option>`).join('')
+        : `<option value="">-- ยังไม่มีรายวิชาที่รับผิดชอบ --</option>`;
 
-      f_section.innerHTML = sections.map(s => `<option value="${s.id}">${s.courses?.course_code} ${s.courses?.course_name} (${s.section_code})</option>`).join('');
-      f_semester.innerHTML = semesters.map(s => `<option value="${s.id}">${s.term}/${s.academic_year}</option>`).join('');
-      f_room.innerHTML = rooms.map(r => `<option value="${r.id}">${r.room_number} (${r.building})</option>`).join('');
-      loadMyRequests();
+      document.getElementById('reqSemester').innerHTML = semesters.map(s => `<option value="${s.id}">${s.term}/${s.academic_year}</option>`).join('');
+      document.getElementById('reqClassroom').innerHTML = classrooms.map(r => `<option value="${r.id}">${r.room_number} (${r.building})</option>`).join('');
     }
 
     async function loadMyRequests() {
-      myRequestsData = await (await fetch(`/api/makeup-requests?teacher_id=${user.id}`)).json();
-      const statusMap = { pending: 'รออนุมัติ', approved: 'อนุมัติแล้ว', rejected: 'ไม่อนุมัติ' };
-      document.getElementById('myRequestsTable').innerHTML = myRequestsData.length ? myRequestsData.map((r, i) => `
-        <tr class="border-b">
-          <td class="p-3 font-semibold">${r.sections?.courses?.course_code} (${r.sections?.section_code})</td>
-          <td class="p-3">${r.original_date} → ${r.makeup_date}</td>
-          <td class="p-3">${r.start_time.slice(0,5)}-${r.end_time.slice(0,5)} (${r.classrooms?.room_number})</td>
-          <td class="p-3 font-semibold">${statusMap[r.status]}</td>
-          <td class="p-3 text-center space-x-2">
-            <button onclick="exportPDF(${i})" class="bg-gold text-navy font-bold px-3 py-1 rounded text-xs">Export PDF</button>
-            <button onclick="deleteRequest(${r.id})" class="text-red-600 text-xs hover:underline">ลบ</button>
+      const res = await fetch(`/api/makeup-requests?teacher_id=${user.id}`);
+      myRequestsData = await res.json();
+
+      const badge = (st) => {
+        if (st === 'approved') return `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">อนุมัติแล้ว</span>`;
+        if (st === 'rejected') return `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-red-700">ไม่อนุมัติ</span>`;
+        return `<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700">รออนุมัติ</span>`;
+      };
+
+      document.getElementById('historyTable').innerHTML = myRequestsData.map((r, i) => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-3.5 px-5 font-medium text-[#0b132b]">${r.sections?.courses ? `${r.sections.courses.course_code} ${r.sections.courses.course_name} (Sec. ${r.sections.section_code})` : '-'}</td>
+          <td class="py-3.5 px-5 text-slate-600">${r.original_date || '-'}</td>
+          <td class="py-3.5 px-5 text-slate-600">${r.makeup_date || '-'} (${r.start_time ? r.start_time.slice(0,5) : ''}-${r.end_time ? r.end_time.slice(0,5) : ''})</td>
+          <td class="py-3.5 px-5 text-slate-600">${r.classrooms ? `${r.classrooms.room_number} (${r.classrooms.building})` : '-'}</td>
+          <td class="py-3.5 px-5 text-center">${badge(r.status)}</td>
+          <td class="py-3.5 px-5 text-center">
+            <button onclick="exportPDF(${i})"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0b132b] text-[#e0b84c] hover:bg-[#1c2541] transition">
+              📥 ดาวน์โหลด PDF
+            </button>
           </td>
-        </tr>`).join('') : '<tr><td colspan="5" class="p-4 text-center text-gray-500">ยังไม่มีประวัติการขอสอนชดเชย</td></tr>';
+        </tr>
+      `).join('') || `<tr><td colspan="6" class="py-8 text-center text-slate-400">ยังไม่มีประวัติการขอสอนชดเชย</td></tr>`;
     }
 
-    async function submitRequest(e) {
+    async function loadMySchedule() {
+      const res = await fetch(`/api/teacher/schedule/${user.id}`);
+      const data = await res.json();
+      document.getElementById('scheduleTable').innerHTML = data.map(s => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="py-3.5 px-5 font-bold text-[#0b132b]">${s.day_of_week || '-'}</td>
+          <td class="py-3.5 px-5 text-slate-600">${s.start_time?.slice(0,5)} - ${s.end_time?.slice(0,5)}</td>
+          <td class="py-3.5 px-5 text-slate-700">${s.sections?.courses ? `${s.sections.courses.course_code} ${s.sections.courses.course_name}` : '-'}</td>
+          <td class="py-3.5 px-5 text-center">${s.sections?.section_code || '-'}</td>
+          <td class="py-3.5 px-5 text-slate-600">${s.classrooms ? `${s.classrooms.room_number} (${s.classrooms.building})` : '-'}</td>
+        </tr>
+      `).join('') || `<tr><td colspan="5" class="py-8 text-center text-slate-400">ยังไม่มีข้อมูลตารางสอน</td></tr>`;
+    }
+
+    document.getElementById('makeupForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      await fetch('/api/makeup-requests', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          section_id: f_section.value, teacher_id: user.id, semester_id: f_semester.value,
-          classroom_id: f_room.value, original_date: f_orig.value, makeup_date: f_makeup.value,
-          start_time: f_start.value, end_time: f_end.value, reason: f_reason.value
-        })
+      const payload = {
+        teacher_id: user.id,
+        section_id: document.getElementById('reqSection').value,
+        semester_id: document.getElementById('reqSemester').value,
+        classroom_id: document.getElementById('reqClassroom').value,
+        original_date: document.getElementById('reqOrigDate').value,
+        makeup_date: document.getElementById('reqMakeupDate').value,
+        start_time: document.getElementById('reqStartTime').value,
+        end_time: document.getElementById('reqEndTime').value,
+        reason: document.getElementById('reqReason').value.trim(),
+        status: 'pending'
+      };
+      const res = await fetch('/api/makeup-requests', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
       });
-      e.target.reset();
-      loadMyRequests();
-      alert('บันทึกแบบฟอร์มขอสอนชดเชยเรียบร้อยแล้ว');
-    }
-
-    async function deleteRequest(id) {
-      if (confirm('ยืนยันลบแบบฟอร์มนี้?')) {
-        await fetch(`/api/makeup-requests/${id}`, { method: 'DELETE' });
-        loadMyRequests();
+      if (res.ok) {
+        alert('บันทึกคำขอสอนชดเชยเรียบร้อยแล้ว');
+        e.target.reset();
+        await loadMyRequests();
+        switchTab('history');
+      } else {
+        alert('เกิดข้อผิดพลาดในการบันทึกข้อมูล');
       }
-    }
+    });
 
     function exportPDF(index) {
       const r = myRequestsData[index];
       const template = document.getElementById('pdfTemplate');
+
+      const teacherName = r.users?.full_name || '';
+      const courseCode = r.sections?.courses?.course_code || '';
+      const courseName = r.sections?.courses?.course_name || '';
+      const sec = r.sections?.section_code || '';
+      const room = r.classrooms?.room_number || '';
+      const timeStr = (r.start_time && r.end_time) ? `${r.start_time.slice(0,5)}-${r.end_time.slice(0,5)}` : '';
+      const origDate = r.original_date || '';
+      const makeupDate = r.makeup_date || '';
+      const reason = r.reason || '';
+
+      const emptyRows = (count) => Array(count).fill(`
+        <tr style="height: 20px;">
+          <td style="border:1px solid #000;"></td><td style="border:1px solid #000;"></td>
+          <td style="border:1px solid #000;"></td><td style="border:1px solid #000;"></td>
+          <td style="border:1px solid #000;"></td><td style="border:1px solid #000;"></td>
+          <td style="border:1px solid #000;"></td><td style="border:1px solid #000;"></td>
+          <td style="border:1px solid #000;"></td><td style="border:1px solid #000;"></td>
+          <td style="border:1px solid #000;"></td>
+        </tr>
+      `).join('');
+
       template.innerHTML = `
-        <div style="border-bottom: 3px solid #D4AF37; padding-bottom: 12px; margin-bottom: 24px; text-align: center;">
-          <h1 style="font-size: 22px; font-weight: bold; margin: 0;">แบบฟอร์มขออนุญาตสอนชดเชย</h1>
-          <p style="margin: 4px 0 0; font-size: 14px;">ภาคการศึกษาที่ ${r.semesters?.term} / ${r.semesters?.academic_year}</p>
-        </div>
-        <p><strong>ชื่อ-นามสกุลผู้สอน:</strong> ${r.users?.full_name} &nbsp;&nbsp;&nbsp; <strong>สาขาวิชา:</strong> ${r.users?.department || '-'}</p>
-        <p><strong>รายวิชา:</strong> ${r.sections?.courses?.course_code} ${r.sections?.courses?.course_name} &nbsp;&nbsp;&nbsp; <strong>กลุ่มเรียน:</strong> ${r.sections?.section_code}</p>
-        <p><strong>วันที่งดสอน:</strong> ${r.original_date}</p>
-        <p><strong>วันที่ขอสอนชดเชย:</strong> ${r.makeup_date} &nbsp;&nbsp;&nbsp; <strong>เวลา:</strong> ${r.start_time.slice(0,5)} - ${r.end_time.slice(0,5)} น.</p>
-        <p><strong>ห้องเรียนที่ขอใช้:</strong> ${r.classrooms?.room_number} (${r.classrooms?.building})</p>
-        <p><strong>เหตุผลที่ขอสอนชดเชย:</strong> ${r.reason}</p>
-        <div style="margin-top: 60px; display: flex; justify-content: space-between; text-align: center;">
-          <div style="width: 45%;">
-            <p>ลงชื่อ......................................................</p>
-            <p>( ${r.users?.full_name} )</p>
-            <p>อาจารย์ผู้สอน</p>
+        <div style="font-family: 'Sarabun', sans-serif; color: #000; font-size: 12px; line-height: 1.45; padding: 5px;">
+          <div style="text-align: center; font-weight: bold; font-size: 14px;">
+            <div>เอกสารแลกชั่วโมงสอน/จัดสอนแทน/สอนชดเชย</div>
+            <div>มหาวิทยาลัยเทคโนโลยีราชมงคลสุวรรณภูมิ</div>
           </div>
-          <div style="width: 45%;">
-            <p>ลงชื่อ......................................................</p>
-            <p>( ...................................................... )</p>
-            <p>ผู้อนุมัติ / ผู้ดูแลระบบ</p>
+
+          <div style="text-align: right; margin-top: 8px; margin-bottom: 10px;">
+            วันที่............เดือน.........................พ.ศ..............
+          </div>
+
+          <div style="margin-bottom: 5px;">
+            <strong>เรียน</strong> &nbsp;รองคณบดีด้านวิชาการและวิจัย คณะบริหารธุรกิจและเทคโนโลยีสารสนเทศ
+          </div>
+
+          <div style="margin-left: 24px; margin-bottom: 4px;">
+            ข้าพเจ้า นาย/นาง/นางสาว <span style="border-bottom: 1px dotted #000; display: inline-block; min-width: 220px; text-align: center;">${teacherName}</span> มีความประสงค์ขออนุญาต
+          </div>
+
+          <div style="margin-left: 24px; margin-bottom: 4px;">
+            ระดับ &nbsp; ☐ ปวช. &nbsp; ☐ ปวส. &nbsp; ☐ ปริญญาตรี ภาคปกติ &nbsp; ☐ ปริญญาตรี ภาคสมทบ
+          </div>
+
+          <div style="margin-left: 24px; margin-bottom: 4px;">
+            ☐ จัดสอนแทนเนื่องจาก นาย/นาง/นางสาว..................................................ลาหยุดราชการจำนวน......วัน
+          </div>
+
+          <div style="margin-left: 24px; margin-bottom: 4px;">
+            ☑ แลกชั่วโมงสอน/สอนชดเชย เนื่องจากไปราชการ<br/>
+            <div style="margin-left: 16px;">เรื่อง <span style="border-bottom: 1px dotted #000; display: inline-block; min-width: 340px;">${reason}</span> (แนบหลักฐาน)</div>
+            <div style="margin-left: 16px;">สถานที่.............................................................................จำนวน...........วัน</div>
+          </div>
+
+          <div style="margin-left: 24px; margin-bottom: 6px;">
+            ☐ เนื่องจากได้งดสอนเพราะมีเหตุจำเป็น ไม่สามารถแลกชั่วโมงสอนได้ตามที่กำหนดในตารางสอนปริญญาตรี<br/>
+            <div style="margin-left: 16px;">ภาคสมทบ (ระบุเหตุจำเป็น)................................................................................</div>
+          </div>
+
+          <div style="margin-left: 16px; margin-top: 6px;">จึงเรียนมาเพื่อโปรดอนุญาต</div>
+
+          <div style="margin-top: 16px; margin-left: 42%; text-align: center;">
+            ลงชื่อ.......................................ผู้ขอแลกชั่วโมง/จัดสอนแทน/สอนชดเชย
+          </div>
+
+          <div style="margin-left: 24px; margin-top: 12px; margin-bottom: 4px;">
+            รายละเอียด ระดับ &nbsp; ☐ ปวช. &nbsp; ☐ ปวส. &nbsp; ☐ ปริญญาตรี ภาคปกติ &nbsp; ☐ ปริญญาตรี ภาคสมทบ
+          </div>
+
+          <!-- ตารางชุดที่ 1 -->
+          <div style="text-align: center; margin-top: 4px; margin-bottom: 3px;">
+            วัน...............ที่ <span style="border-bottom: 1px dotted #000; display: inline-block; min-width: 80px;">${origDate}</span> เดือน.....................พ.ศ.............
+          </div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 10px; text-align: center;">
+            <thead>
+              <tr>
+                <th rowspan="2" style="border:1px solid #000; width:6%;">Sec.</th>
+                <th rowspan="2" style="border:1px solid #000; width:8%;">ห้องเรียน</th>
+                <th rowspan="2" style="border:1px solid #000; width:9%;">เวลา<br/>สอน</th>
+                <th rowspan="2" style="border:1px solid #000; width:7%;">จำนวน ชม.<br/>สอน</th>
+                <th rowspan="2" style="border:1px solid #000; width:20%;">ชื่อวิชา</th>
+                <th colspan="2" style="border:1px solid #000;">ผู้สอนแทน/ชดเชย</th>
+                <th colspan="4" style="border:1px solid #000;">ผู้ขอแลกจะสอน</th>
+              </tr>
+              <tr>
+                <th style="border:1px solid #000; width:10%;">ชื่อ</th>
+                <th style="border:1px solid #000; width:7%;">ลายเซ็น</th>
+                <th style="border:1px solid #000; width:10%;">วัน/เดือน/ปี</th>
+                <th style="border:1px solid #000; width:8%;">เวลา<br/>สอน</th>
+                <th style="border:1px solid #000; width:7%;">จำนวน<br/>ชม. สอน</th>
+                <th style="border:1px solid #000; width:8%;">ห้องเรียน</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="height: 22px;">
+                <td style="border:1px solid #000;">${sec}</td>
+                <td style="border:1px solid #000;">${room}</td>
+                <td style="border:1px solid #000;">${timeStr}</td>
+                <td style="border:1px solid #000;"></td>
+                <td style="border:1px solid #000; text-align:left; padding: 0 3px;">${courseCode} ${courseName}</td>
+                <td style="border:1px solid #000;">${teacherName}</td>
+                <td style="border:1px solid #000;"></td>
+                <td style="border:1px solid #000;">${makeupDate}</td>
+                <td style="border:1px solid #000;">${timeStr}</td>
+                <td style="border:1px solid #000;"></td>
+                <td style="border:1px solid #000;">${room}</td>
+              </tr>
+              ${emptyRows(3)}
+            </tbody>
+          </table>
+
+          <!-- ตารางชุดที่ 2 -->
+          <div style="text-align: center; margin-top: 8px; margin-bottom: 3px;">
+            วัน...............ที่............เดือน.....................พ.ศ.............
+          </div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 10px; text-align: center;">
+            <thead>
+              <tr>
+                <th rowspan="2" style="border:1px solid #000; width:6%;">Sec.</th>
+                <th rowspan="2" style="border:1px solid #000; width:8%;">ห้องเรียน</th>
+                <th rowspan="2" style="border:1px solid #000; width:9%;">เวลา<br/>สอน</th>
+                <th rowspan="2" style="border:1px solid #000; width:7%;">จำนวน ชม.<br/>สอน</th>
+                <th rowspan="2" style="border:1px solid #000; width:20%;">ชื่อวิชา</th>
+                <th colspan="2" style="border:1px solid #000;">ผู้สอนแทน/ชดเชย</th>
+                <th colspan="4" style="border:1px solid #000;">ผู้ขอแลกจะสอน</th>
+              </tr>
+              <tr>
+                <th style="border:1px solid #000; width:10%;">ชื่อ</th>
+                <th style="border:1px solid #000; width:7%;">ลายเซ็น</th>
+                <th style="border:1px solid #000; width:10%;">วัน/เดือน/ปี</th>
+                <th style="border:1px solid #000; width:8%;">เวลา<br/>สอน</th>
+                <th style="border:1px solid #000; width:7%;">จำนวน<br/>ชม. สอน</th>
+                <th style="border:1px solid #000; width:8%;">ห้องเรียน</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${emptyRows(4)}
+            </tbody>
+          </table>
+
+          <!-- ส่วนอนุมัติ -->
+          <div style="margin-top: 14px; margin-left: 16px;">
+            <div style="font-weight: bold; margin-bottom: 6px;">เห็นสมควรอนุญาต</div>
+            <div style="margin-bottom: 5px;">
+              ลงชื่อ...................................หัวหน้าสาขาวิชา................................... (......./......./.......)
+            </div>
+            <div style="margin-bottom: 4px;">
+              ลงชื่อ...................................รองคณบดี
+            </div>
+            <div style="margin-left: 14px;">
+              (นางสาวอโณทัย ทิพเนตร) &nbsp; ......./......./.......
+            </div>
+          </div>
+
+          <!-- หมายเหตุ -->
+          <div style="margin-top: 12px; font-size: 10.5px; line-height: 1.4;">
+            <div style="display: flex;">
+              <span style="font-weight: bold; white-space: nowrap; margin-right: 6px;">หมายเหตุ</span>
+              <div>
+                1. การแลกชั่วโมงสอน/จัดสอนแทน/สอนชดเชย ต้องยื่นล่วงหน้าก่อนวันทำการสอน ห้ามทำการแลกชั่วโมงย้อนหลัง<br/>
+                2. หากมีการแลกชั่วโมงสอน/จัดสอนแทน/สอนชดเชย ควรได้รับการอนุญาตก่อนวันทำการสอน<br/>
+                3. กรณีมีการจัดสอนแทนต้องเป็นหัวหน้าสาขาวิชาเป็นผู้เขียนจัดสอนแทนเท่านั้น<br/>
+                4. กรณีไปราชการ หรือวันหยุดขัดฤกษ์ ต้องยื่นเอกสารการแลกชั่วโมงสอน/จัดสอนแทน/สอนชดเชย ก่อนล่วงหน้า
+              </div>
+            </div>
           </div>
         </div>
       `;
+
       html2pdf().set({
-        margin: 15,
-        filename: `แบบฟอร์มขอสอนชดเชย_${r.sections?.courses?.course_code}.pdf`,
+        margin: [8, 10, 8, 10],
+        filename: `เอกสารสอนชดเชย_${courseCode || 'form'}.pdf`,
         html2canvas: { scale: 2 },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
       }).from(template).save();
