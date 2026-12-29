@@ -1,76 +1,197 @@
 <!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>เข้าสู่ระบบ - ระบบขอสอนชดเชย</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>เข้าสู่ระบบ - ระบบจัดการสอนชดเชย</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: 'Sarabun', sans-serif; }
-    .bg-navy { background-color: #0F172A; }
-    .bg-navy-light { background-color: #1E293B; }
-    .text-gold { color: #D4AF37; }
-    .bg-gold { background-color: #D4AF37; }
-    .border-gold { border-color: #D4AF37; }
+    body { font-family: 'Sarabun', sans-serif; background-color: #0b132b; }
   </style>
 </head>
-<body class="bg-navy min-h-screen flex items-center justify-center p-4">
-  <div class="bg-navy-light border border-gold/40 rounded-2xl shadow-2xl w-full max-w-md p-8">
-    <div class="text-center mb-8">
-      <div class="w-16 h-16 bg-gold/20 border-2 border-gold rounded-full flex items-center justify-center mx-auto mb-3">
-        <span class="text-gold text-2xl font-bold">MC</span>
+<body class="min-h-screen flex items-center justify-center p-4 text-white">
+
+  <div class="w-full max-w-md bg-[#1c2541] border border-gray-600/50 rounded-2xl p-8 shadow-2xl">
+    <!-- Logo -->
+    <div class="flex flex-col items-center mb-6">
+      <div class="w-16 h-16 rounded-full border-2 border-[#e0b84c] flex items-center justify-center text-[#e0b84c] font-bold text-2xl mb-3">
+        MC
       </div>
       <h1 class="text-2xl font-bold text-white">ระบบจัดการสอนชดเชย</h1>
-      <p class="text-gold text-sm mt-1">Makeup Class Management System</p>
+      <p class="text-sm text-[#e0b84c] mt-1">Makeup Class Management System</p>
     </div>
 
+    <!-- Login Form -->
     <form id="loginForm" class="space-y-4">
       <div>
         <label class="block text-sm text-gray-300 mb-1">อีเมล</label>
-        <input type="email" id="email" required value="admin@uni.ac.th"
-          class="w-full px-4 py-2.5 rounded-lg bg-navy border border-gray-600 text-white focus:border-gold focus:outline-none">
+        <input id="loginEmail" type="email" required placeholder="admin@uni.ac.th"
+          class="w-full px-4 py-2.5 rounded-lg bg-[#0b132b] border border-gray-600 text-white focus:outline-none focus:border-[#e0b84c]" />
       </div>
       <div>
         <label class="block text-sm text-gray-300 mb-1">รหัสผ่าน</label>
-        <input type="password" id="password" required value="1234"
-          class="w-full px-4 py-2.5 rounded-lg bg-navy border border-gray-600 text-white focus:border-gold focus:outline-none">
+        <input id="loginPassword" type="password" required placeholder="••••"
+          class="w-full px-4 py-2.5 rounded-lg bg-[#0b132b] border border-gray-600 text-white focus:outline-none focus:border-[#e0b84c]" />
       </div>
-      <p id="errorMsg" class="text-red-400 text-sm hidden"></p>
+
+      <p id="loginError" class="text-red-400 text-sm hidden"></p>
+
       <button type="submit"
-        class="w-full bg-gold hover:bg-yellow-500 text-navy font-bold py-2.5 rounded-lg transition shadow-lg">
+        class="w-full py-2.5 rounded-lg bg-[#e0b84c] hover:bg-[#cfa73d] text-[#0b132b] font-bold transition">
         เข้าสู่ระบบ
       </button>
+
+      <div class="text-center pt-2">
+        <button type="button" onclick="toggleMode('register')" class="text-sm text-[#e0b84c] hover:underline">
+          ยังไม่มีบัญชี? สมัครสมาชิกใหม่
+        </button>
+      </div>
     </form>
 
+    <!-- Register Form -->
+    <form id="registerForm" class="space-y-3 hidden">
+      <div>
+        <label class="block text-sm text-gray-300 mb-1">ชื่อ-นามสกุล</label>
+        <input id="regName" type="text" required placeholder="อ.สมศักดิ์ รักเรียน"
+          class="w-full px-4 py-2 rounded-lg bg-[#0b132b] border border-gray-600 text-white focus:outline-none focus:border-[#e0b84c]" />
+      </div>
+      <div>
+        <label class="block text-sm text-gray-300 mb-1">อีเมล</label>
+        <input id="regEmail" type="email" required placeholder="example@uni.ac.th"
+          class="w-full px-4 py-2 rounded-lg bg-[#0b132b] border border-gray-600 text-white focus:outline-none focus:border-[#e0b84c]" />
+      </div>
+      <div>
+        <label class="block text-sm text-gray-300 mb-1">รหัสผ่าน</label>
+        <input id="regPassword" type="password" required placeholder="ตั้งรหัสผ่าน"
+          class="w-full px-4 py-2 rounded-lg bg-[#0b132b] border border-gray-600 text-white focus:outline-none focus:border-[#e0b84c]" />
+      </div>
+      <div>
+        <label class="block text-sm text-gray-300 mb-1">ภาควิชา / สาขา</label>
+        <input id="regDept" type="text" placeholder="เช่น วิทยาการคอมพิวเตอร์"
+          class="w-full px-4 py-2 rounded-lg bg-[#0b132b] border border-gray-600 text-white focus:outline-none focus:border-[#e0b84c]" />
+      </div>
+      <div>
+        <label class="block text-sm text-gray-300 mb-1">สิทธิ์การใช้งาน</label>
+        <select id="regRole"
+          class="w-full px-4 py-2 rounded-lg bg-[#0b132b] border border-gray-600 text-white focus:outline-none focus:border-[#e0b84c]">
+          <option value="teacher">อาจารย์ (Teacher)</option>
+          <option value="admin">ผู้ดูแลระบบ (Admin)</option>
+        </select>
+      </div>
+
+      <p id="regError" class="text-red-400 text-sm hidden"></p>
+      <p id="regSuccess" class="text-green-400 text-sm hidden"></p>
+
+      <button type="submit"
+        class="w-full py-2.5 rounded-lg bg-[#e0b84c] hover:bg-[#cfa73d] text-[#0b132b] font-bold transition">
+        สมัครสมาชิก
+      </button>
+
+      <div class="text-center pt-2">
+        <button type="button" onclick="toggleMode('login')" class="text-sm text-gray-300 hover:underline">
+          มีบัญชีอยู่แล้ว? กลับไปเข้าสู่ระบบ
+        </button>
+      </div>
+    </form>
+
+    <!-- Demo accounts -->
     <div class="mt-6 pt-4 border-t border-gray-700 text-xs text-gray-400 space-y-1">
-      <p><strong class="text-gold">Admin:</strong> admin@uni.ac.th / รหัส: 1234</p>
-      <p><strong class="text-gold">อาจารย์:</strong> somchai@uni.ac.th / รหัส: 1234</p>
+      <p><span class="text-[#e0b84c] font-semibold">Admin:</span> admin@uni.ac.th / รหัส: 1234</p>
+      <p><span class="text-[#e0b84c] font-semibold">อาจารย์:</span> somchai@uni.ac.th / รหัส: 1234</p>
     </div>
   </div>
 
   <script>
+    function toggleMode(mode) {
+      document.getElementById('loginError').classList.add('hidden');
+      document.getElementById('regError').classList.add('hidden');
+      document.getElementById('regSuccess').classList.add('hidden');
+      if (mode === 'register') {
+        document.getElementById('loginForm').classList.add('hidden');
+        document.getElementById('registerForm').classList.remove('hidden');
+      } else {
+        document.getElementById('registerForm').classList.add('hidden');
+        document.getElementById('loginForm').classList.remove('hidden');
+      }
+    }
+
+    // เข้าสู่ระบบ
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const email = document.getElementById('email').value;
-      const password = document.getElementById('password').value;
-      const errorMsg = document.getElementById('errorMsg');
+      const errEl = document.getElementById('loginError');
+      errEl.classList.add('hidden');
 
-      const res = await fetch('/api/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
-      });
-      const data = await res.json();
+      const email = document.getElementById('loginEmail').value.trim();
+      const password = document.getElementById('loginPassword').value.trim();
 
-      if (!res.ok) {
-        errorMsg.textContent = data.error;
-        errorMsg.classList.remove('hidden');
-        return;
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          errEl.textContent = data.error || 'อีเมลหรือรหัสผ่านไม่ถูกต้อง';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        localStorage.setItem('user', JSON.stringify(data));
+        if (data.role === 'admin') {
+          window.location.href = '/admin.html';
+        } else {
+          window.location.href = '/teacher.html';
+        }
+      } catch (err) {
+        errEl.textContent = 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้';
+        errEl.classList.remove('hidden');
       }
+    });
 
-      localStorage.setItem('user', JSON.stringify(data));
-      window.location.href = data.role === 'admin' ? '/admin.html' : '/teacher.html';
+    // สมัครสมาชิก
+    document.getElementById('registerForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('regError');
+      const okEl = document.getElementById('regSuccess');
+      errEl.classList.add('hidden');
+      okEl.classList.add('hidden');
+
+      const payload = {
+        full_name: document.getElementById('regName').value.trim(),
+        email: document.getElementById('regEmail').value.trim(),
+        password: document.getElementById('regPassword').value.trim(),
+        department: document.getElementById('regDept').value.trim(),
+        role: document.getElementById('regRole').value
+      };
+
+      try {
+        const res = await fetch('/api/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          errEl.textContent = data.error || 'สมัครสมาชิกไม่สำเร็จ';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        okEl.textContent = 'สมัครสมาชิกสำเร็จ! กำลังเข้าสู่ระบบ...';
+        okEl.classList.remove('hidden');
+        localStorage.setItem('user', JSON.stringify(data));
+
+        setTimeout(() => {
+          window.location.href = data.role === 'admin' ? '/admin.html' : '/teacher.html';
+        }, 1000);
+      } catch (err) {
+        errEl.textContent = 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้';
+        errEl.classList.remove('hidden');
+      }
     });
   </script>
 </body>
