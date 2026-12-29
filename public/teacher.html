@@ -248,9 +248,21 @@
     async function loadMySchedule() {
       const res = await fetch(`/api/teacher/schedule/${user.id}`);
       const data = await res.json();
+
+      const dayMap = {
+        1: 'จันทร์',
+        2: 'อังคาร',
+        3: 'พุธ',
+        4: 'พฤหัสบดี',
+        5: 'ศุกร์',
+        6: 'เสาร์',
+        7: 'อาทิตย์',
+        0: 'อาทิตย์'
+      };
+
       document.getElementById('scheduleTable').innerHTML = data.map(s => `
         <tr class="hover:bg-slate-50 transition">
-          <td class="py-3.5 px-5 font-bold text-[#0b132b]">${s.day_of_week || '-'}</td>
+          <td class="py-3.5 px-5 font-bold text-[#0b132b]">${dayMap[s.day_of_week] || s.day_of_week || '-'}</td>
           <td class="py-3.5 px-5 text-slate-600">${s.start_time?.slice(0,5)} - ${s.end_time?.slice(0,5)}</td>
           <td class="py-3.5 px-5 text-slate-700">${s.sections?.courses ? `${s.sections.courses.course_code} ${s.sections.courses.course_name}` : '-'}</td>
           <td class="py-3.5 px-5 text-center">${s.sections?.section_code || '-'}</td>
