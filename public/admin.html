@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>ผู้ดูแลระบบ - ระบบขอสอนชดเชย</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Sarabun', sans-serif; background-color: #F8FAFC; }
+    .bg-navy { background-color: #0F172A; }
+    .text-gold { color: #D4AF37; }
+    .bg-gold { background-color: #D4AF37; }
+    .tab-active { border-left: 4px solid #D4AF37; background-color: #1E293B; color: #D4AF37; }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="flex min-h-screen">
+  <!-- Sidebar -->
+  <aside class="w-64 bg-navy text-white flex flex-col no-print">
+    <div class="p-6 border-b border-gray-800">
+      <h2 class="text-xl font-bold text-gold">Admin Panel</h2>
+      <p class="text-xs text-gray-400 mt-1" id="userName">กำลังโหลด...</p>
+    </div>
+    <nav class="flex-1 py-4 space-y-1">
+      <button onclick="showTab('courses')" id="nav-courses" class="w-full text-left px-6 py-3 hover:bg-slate-800 tab-active">จัดการรายวิชา</button>
+      <button onclick="showTab('classrooms')" id="nav-classrooms" class="w-full text-left px-6 py-3 hover:bg-slate-800">จัดการห้องเรียน</button>
+      <button onclick="showTab('sections')" id="nav-sections" class="w-full text-left px-6 py-3 hover:bg-slate-800">จัดการห้องนักศึกษา (Sec.)</button>
+      <button onclick="showTab('reports')" id="nav-reports" class="w-full text-left px-6 py-3 hover:bg-slate-800">รายงานผู้ขอสอนชดเชย</button>
+    </nav>
+    <div class="p-4 border-t border-gray-800">
+      <button onclick="logout()" class="w-full py-2 border border-gold text-gold rounded hover:bg-gold hover:text-navy font-semibold">ออกจากระบบ</button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="flex-1 p-8">
+    <!-- Tab 1: รายวิชา -->
+    <section id="tab-courses" class="tab-content">
+      <h1 class="text-2xl font-bold text-slate-800 mb-6 border-b-2 border-yellow-500 pb-2">จัดการรายวิชา</h1>
+      <form onsubmit="addCourse(event)" class="bg-white p-6 rounded-xl shadow mb-6 grid grid-cols-1 md:grid-cols-4 gap-4">
+        <input id="c_code" placeholder="รหัสวิชา (เช่น CS301)" required class="border p-2 rounded">
+        <input id="c_name" placeholder="ชื่อรายวิชา" required class="border p-2 rounded md:col-span-2">
+        <div class="flex gap-2">
+          <input id="c_credits" type="number" value="3" min="1" class="border p-2 rounded w-20">
+          <button class="bg-navy text-gold px-4 py-2 rounded font-semibold flex-1 hover:bg-slate-800">เพิ่มวิชา</button>
+        </div>
+      </form>
+      <div class="bg-white rounded-xl shadow overflow-hidden">
+        <table class="w-full text-left">
+          <thead class="bg-navy text-gold">
+            <tr><th class="p-3">รหัสวิชา</th><th class="p-3">ชื่อรายวิชา</th><th class="p-3">หน่วยกิต</th><th class="p-3 text-center">จัดการ</th></tr>
+          </thead>
+          <tbody id="coursesTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 2: ห้องเรียน -->
+    <section id="tab-classrooms" class="tab-content hidden">
+      <h1 class="text-2xl font-bold text-slate-800 mb-6 border-b-2 border-yellow-500 pb-2">จัดการห้องเรียน</h1>
+      <form onsubmit="addClassroom(event)" class="bg-white p-6 rounded-xl shadow mb-6 grid grid-cols-1 md:grid-cols-4 gap-4">
+        <input id="r_number" placeholder="เลขห้อง (เช่น SC-401)" required class="border p-2 rounded">
+        <input id="r_building" placeholder="อาคาร" required class="border p-2 rounded">
+        <input id="r_capacity" type="number" placeholder="ความจุ (คน)" required class="border p-2 rounded">
+        <button class="bg-navy text-gold px-4 py-2 rounded font-semibold hover:bg-slate-800">เพิ่มห้องเรียน</button>
+      </form>
+      <div class="bg-white rounded-xl shadow overflow-hidden">
+        <table class="w-full text-left">
+          <thead class="bg-navy text-gold">
+            <tr><th class="p-3">เลขห้อง</th><th class="p-3">อาคาร</th><th class="p-3">ความจุ</th><th class="p-3 text-center">จัดการ</th></tr>
+          </thead>
+          <tbody id="classroomsTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 3: ห้องนักศึกษา (Sec.) -->
+    <section id="tab-sections" class="tab-content hidden">
+      <h1 class="text-2xl font-bold text-slate-800 mb-6 border-b-2 border-yellow-500 pb-2">จัดการห้องนักศึกษา (Sec.)</h1>
+      <form onsubmit="addSection(event)" class="bg-white p-6 rounded-xl shadow mb-6 grid grid-cols-1 md:grid-cols-5 gap-4">
+        <input id="s_code" placeholder="เช่น Sec.1" required class="border p-2 rounded">
+        <select id="s_course" required class="border p-2 rounded"></select>
+        <select id="s_teacher" required class="border p-2 rounded"></select>
+        <select id="s_semester" required class="border p-2 rounded"></select>
+        <button class="bg-navy text-gold px-4 py-2 rounded font-semibold hover:bg-slate-800">เพิ่ม Sec.</button>
+      </form>
+      <div class="bg-white rounded-xl shadow overflow-hidden">
+        <table class="w-full text-left">
+          <thead class="bg-navy text-gold">
+            <tr><th class="p-3">Sec.</th><th class="p-3">รายวิชา</th><th class="p-3">อาจารย์ผู้สอน</th><th class="p-3">ภาคเรียน</th><th class="p-3 text-center">จัดการ</th></tr>
+          </thead>
+          <tbody id="sectionsTable"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Tab 4: รายงานแยกตามภาคการศึกษา -->
+    <section id="tab-reports" class="tab-content hidden">
+      <div class="flex justify-between items-center mb-6 border-b-2 border-yellow-500 pb-2">
+        <h1 class="text-2xl font-bold text-slate-800">รายงานผู้ขอสอนชดเชย</h1>
+        <div class="flex gap-2 no-print">
+          <select id="report_semester" onchange="loadReports()" class="border p-2 rounded bg-white"></select>
+          <button onclick="window.print()" class="bg-gold text-navy font-bold px-4 py-2 rounded shadow">พิมพ์รายงาน</button>
+        </div>
+      </div>
+      <div class="bg-white rounded-xl shadow overflow-hidden">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-navy text-gold">
+            <tr>
+              <th class="p-3">อาจารย์</th>
+              <th class="p-3">วิชา / Sec.</th>
+              <th class="p-3">วันที่งด → ชดเชย</th>
+              <th class="p-3">เวลา / ห้อง</th>
+              <th class="p-3">สถานะ</th>
+              <th class="p-3 text-center no-print">อนุมัติ</th>
+            </tr>
+          </thead>
+          <tbody id="reportsTable"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const user = JSON.parse(localStorage.getItem('user'));
+    if (!user || user.role !== 'admin') window.location.href = '/';
+    document.getElementById('userName').textContent = user.full_name;
+
+    function logout() { localStorage.removeItem('user'); window.location.href = '/'; }
+
+    function showTab(tab) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.querySelectorAll('aside button').forEach(el => el.classList.remove('tab-active'));
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      document.getElementById('nav-' + tab).classList.add('tab-active');
+      if (tab === 'courses') loadCourses();
+      if (tab === 'classrooms') loadClassrooms();
+      if (tab === 'sections') loadSectionFormAndList();
+      if (tab === 'reports') loadReports();
+    }
+
+    // --- Courses ---
+    async function loadCourses() {
+      const data = await (await fetch('/api/courses')).json();
+      document.getElementById('coursesTable').innerHTML = data.map(c => `
+        <tr class="border-b hover:bg-slate-50">
+          <td class="p-3 font-semibold">${c.course_code}</td>
+          <td class="p-3">${c.course_name}</td>
+          <td class="p-3">${c.credits}</td>
+          <td class="p-3 text-center"><button onclick="delItem('/api/courses/${c.id}', loadCourses)" class="text-red-600 hover:underline">ลบ</button></td>
+        </tr>`).join('');
+    }
+    async function addCourse(e) {
+      e.preventDefault();
+      await fetch('/api/courses', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ course_code: c_code.value, course_name: c_name.value, credits: c_credits.value })
+      });
+      e.target.reset(); loadCourses();
+    }
+
+    // --- Classrooms ---
+    async function loadClassrooms() {
+      const data = await (await fetch('/api/classrooms')).json();
+      document.getElementById('classroomsTable').innerHTML = data.map(r => `
+        <tr class="border-b hover:bg-slate-50">
+          <td class="p-3 font-semibold">${r.room_number}</td>
+          <td class="p-3">${r.building}</td>
+          <td class="p-3">${r.capacity} คน</td>
+          <td class="p-3 text-center"><button onclick="delItem('/api/classrooms/${r.id}', loadClassrooms)" class="text-red-600 hover:underline">ลบ</button></td>
+        </tr>`).join('');
+    }
+    async function addClassroom(e) {
+      e.preventDefault();
+      await fetch('/api/classrooms', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ room_number: r_number.value, building: r_building.value, capacity: r_capacity.value })
+      });
+      e.target.reset(); loadClassrooms();
+    }
+
+    // --- Sections ---
+    async function loadSectionFormAndList() {
+      const [courses, teachers, semesters, sections] = await Promise.all([
+        fetch('/api/courses').then(r => r.json()),
+        fetch('/api/teachers').then(r => r.json()),
+        fetch('/api/semesters').then(r => r.json()),
+        fetch('/api/sections').then(r => r.json())
+      ]);
+      s_course.innerHTML = courses.map(c => `<option value="${c.id}">${c.course_code} ${c.course_name}</option>`).join('');
+      s_teacher.innerHTML = teachers.map(t => `<option value="${t.id}">${t.full_name}</option>`).join('');
+      s_semester.innerHTML = semesters.map(s => `<option value="${s.id}">${s.term}/${s.academic_year}</option>`).join('');
+      document.getElementById('sectionsTable').innerHTML = sections.map(s => `
+        <tr class="border-b hover:bg-slate-50">
+          <td class="p-3 font-semibold">${s.section_code}</td>
+          <td class="p-3">${s.courses?.course_code} - ${s.courses?.course_name}</td>
+          <td class="p-3">${s.users?.full_name || '-'}</td>
+          <td class="p-3">${s.semesters?.term}/${s.semesters?.academic_year}</td>
+          <td class="p-3 text-center"><button onclick="delItem('/api/sections/${s.id}', loadSectionFormAndList)" class="text-red-600 hover:underline">ลบ</button></td>
+        </tr>`).join('');
+    }
+    async function addSection(e) {
+      e.preventDefault();
+      await fetch('/api/sections', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ section_code: s_code.value, course_id: s_course.value, teacher_id: s_teacher.value, semester_id: s_semester.value })
+      });
+      e.target.reset(); loadSectionFormAndList();
+    }
+
+    // --- Reports ---
+    async function initReportSemesters() {
+      const semesters = await (await fetch('/api/semesters')).json();
+      report_semester.innerHTML = semesters.map(s => `<option value="${s.id}">ภาคเรียน ${s.term}/${s.academic_year}</option>`).join('');
+    }
+    async function loadReports() {
+      const semId = report_semester.value;
+      const data = await (await fetch(`/api/makeup-requests?semester_id=${semId}`)).json();
+      const statusMap = { pending: 'รออนุมัติ', approved: 'อนุมัติแล้ว', rejected: 'ไม่อนุมัติ' };
+      const statusColor = { pending: 'bg-yellow-100 text-yellow-800', approved: 'bg-green-100 text-green-800', rejected: 'bg-red-100 text-red-800' };
+      document.getElementById('reportsTable').innerHTML = data.length ? data.map(r => `
+        <tr class="border-b">
+          <td class="p-3 font-semibold">${r.users?.full_name}</td>
+          <td class="p-3">${r.sections?.courses?.course_code} (${r.sections?.section_code})</td>
+          <td class="p-3">${r.original_date} → <span class="font-semibold text-blue-900">${r.makeup_date}</span></td>
+          <td class="p-3">${r.start_time.slice(0,5)}-${r.end_time.slice(0,5)} (${r.classrooms?.room_number})</td>
+          <td class="p-3"><span class="px-2 py-1 rounded text-xs font-bold ${statusColor[r.status]}">${statusMap[r.status]}</span></td>
+          <td class="p-3 text-center no-print space-x-1">
+            <button onclick="updateStatus(${r.id}, 'approved')" class="bg-green-600 text-white px-2 py-1 rounded text-xs">อนุมัติ</button>
+            <button onclick="updateStatus(${r.id}, 'rejected')" class="bg-red-600 text-white px-2 py-1 rounded text-xs">ปฏิเสธ</button>
+          </td>
+        </tr>`).join('') : '<tr><td colspan="6" class="p-6 text-center text-gray-500">ไม่มีข้อมูลคำขอสอนชดเชยในภาคเรียนนี้</td></tr>';
+    }
+    async function updateStatus(id, status) {
+      await fetch(`/api/makeup-requests/${id}/status`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status })
+      });
+      loadReports();
+    }
+    async function delItem(url, cb) { if (confirm('ยืนยันการลบข้อมูล?')) { await fetch(url, { method: 'DELETE' }); cb(); } }
+
+    initReportSemesters();
+    loadCourses();
+  </script>
+</body>
+</html>
